@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b14">
+<meta name="description" content="ELEMENTS — an interactive scientific element analysis HUD.">
+<title>ELEMENTS — Scientific Interface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050b14;--panel:rgba(8,20,33,.76);--cyan:#61eaff;--blue:#438bff;--line:rgba(97,234,255,.22);--muted:#7893a6;--white:#e7f7ff;--mono:"DM Mono",monospace;--display:"Barlow Condensed",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:var(--display),sans-serif}body{background:radial-gradient(ellipse at 51% 48%,#102238 0%,#081321 39%,#050b14 78%)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(91,177,211,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(91,177,211,.06) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at center,#000 15%,transparent 82%)}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:1px solid var(--cyan);outline-offset:3px}
+#app{height:100%;min-height:520px;display:flex;flex-direction:column;position:relative;isolation:isolate}
+.topbar{height:66px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 30px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(5,12,21,.9),rgba(9,25,40,.65),rgba(5,12,21,.9));z-index:5}
+.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:28px;height:28px;border:1px solid var(--cyan);transform:rotate(45deg);position:relative;box-shadow:0 0 15px rgba(97,234,255,.22)}.brand-mark:after{content:"";position:absolute;inset:6px;border:1px solid var(--blue)}.brand h1{font-size:23px;letter-spacing:.22em;font-weight:400;margin:0}.brand small{display:block;font:9px var(--mono);letter-spacing:.2em;color:var(--muted);margin-top:2px}
+.top-status{display:flex;align-items:center;gap:22px;font:10px var(--mono);letter-spacing:.12em;color:#9bb8c8}.online{color:#8bf5d4}.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#67f5c5;box-shadow:0 0 10px #67f5c5;margin-right:7px}
+.clock{color:var(--muted)}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:210px minmax(300px,1fr) 280px;gap:14px;padding:16px 20px 12px}
+.panel{background:linear-gradient(145deg,rgba(11,28,44,.78),rgba(5,15,26,.52));border:1px solid var(--line);backdrop-filter:blur(12px);position:relative;min-height:0}
+.panel:before,.panel:after{content:"";position:absolute;width:13px;height:13px;border-color:var(--cyan);opacity:.7;pointer-events:none}.panel:before{top:-1px;left:-1px;border-top:1px solid;border-left:1px solid}.panel:after{right:-1px;bottom:-1px;border-right:1px solid;border-bottom:1px solid}
+.panel-head{height:42px;padding:0 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(97,234,255,.13);font:10px var(--mono);letter-spacing:.16em;color:var(--muted)}
+.panel-head em{font-style:normal;color:var(--cyan);font-size:9px}
+.selector{display:flex;flex-direction:column;overflow:hidden}.element-list{padding:8px;overflow:auto}.element-btn{width:100%;display:flex;align-items:center;gap:12px;border:1px solid transparent;background:transparent;text-align:left;padding:10px 9px;margin:2px 0;transition:.2s}.element-btn:hover{background:rgba(97,234,255,.06);border-color:rgba(97,234,255,.18)}.element-btn.active{background:linear-gradient(90deg,rgba(65,178,211,.17),rgba(65,178,211,.025));border-color:rgba(97,234,255,.42);box-shadow:inset 2px 0 var(--cyan)}.el-symbol{width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(97,234,255,.25);font-size:18px;color:var(--cyan);background:rgba(8,28,42,.7)}.el-copy strong{display:block;font-size:15px;font-weight:400;letter-spacing:.05em}.el-copy small{font:9px var(--mono);color:var(--muted)}.selector-foot{margin-top:auto;padding:12px 14px;border-top:1px solid rgba(97,234,255,.12);font:9px var(--mono);line-height:1.8;color:var(--muted)}
+.stage{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid rgba(97,234,255,.13);background:radial-gradient(ellipse at 50% 50%,rgba(22,65,91,.22),rgba(4,12,21,.08) 57%,transparent 75%)}
+.stage:before{content:"";position:absolute;inset:5%;border:1px solid rgba(97,234,255,.08);clip-path:polygon(0 0,18% 0,18% 1px,82% 1px,82% 0,100% 0,100% 18%,calc(100% - 1px) 18%,calc(100% - 1px) 82%,100% 82%,100% 100%,82% 100%,82% calc(100% - 1px),18% calc(100% - 1px),18% 100%,0 100%,0 82%,1px 82%,1px 18%,0 18%)}
+#scene{position:absolute;inset:0;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}#scene canvas{width:100%;height:100%;display:block}
+.stage-label{position:absolute;top:20px;left:22px;font:9px var(--mono);letter-spacing:.16em;color:var(--muted);pointer-events:none}.stage-label strong{display:block;color:var(--cyan);font-size:11px;font-weight:400;margin-top:5px}
+.axis{position:absolute;right:20px;top:20px;font:9px var(--mono);line-height:1.9;color:rgba(139,190,211,.55);text-align:right;pointer-events:none}
+.reticle{position:absolute;width:min(58%,430px);aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(97,234,255,.12);border-radius:50%;pointer-events:none;box-shadow:0 0 45px rgba(37,164,210,.04),inset 0 0 45px rgba(37,164,210,.035)}
+.reticle:before,.reticle:after{content:"";position:absolute;border:1px dashed rgba(97,234,255,.12);border-radius:50%;inset:8%}.reticle:after{inset:17%;border-style:solid;border-color:rgba(97,234,255,.07)}
+.crosshair{position:absolute;left:50%;top:50%;width:65%;height:1px;background:linear-gradient(90deg,transparent,rgba(97,234,255,.18),transparent);transform:translate(-50%,-50%);pointer-events:none}.crosshair:after{content:"";position:absolute;width:1px;height:65vw;max-height:430px;left:50%;top:50%;background:linear-gradient(180deg,transparent,rgba(97,234,255,.16),transparent)}
+.scanline{position:absolute;left:7%;right:7%;height:1px;top:20%;background:linear-gradient(90deg,transparent,rgba(97,234,255,.25),transparent);animation:scan 7s linear infinite;pointer-events:none;opacity:.5}
+@keyframes scan{0%{top:12%;opacity:0}10%{opacity:.5}90%{opacity:.4}100%{top:88%;opacity:0}}
+.model-controls{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;padding:7px;background:rgba(4,13,23,.78);border:1px solid rgba(97,234,255,.2);backdrop-filter:blur(8px)}
+.ctrl{min-width:35px;height:32px;padding:0 10px;border:1px solid rgba(97,234,255,.18);background:rgba(15,39,56,.6);color:#b9e9f5;font:10px var(--mono);transition:.2s}.ctrl:hover,.ctrl.on{border-color:var(--cyan);color:var(--cyan);background:rgba(42,139,170,.16);box-shadow:0 0 12px rgba(97,234,255,.1)}
+.model-caption{position:absolute;bottom:73px;left:22px;font:9px var(--mono);color:var(--muted);letter-spacing:.1em;pointer-events:none}.model-caption b{color:#b7dce8;font-weight:400}
+.info{display:flex;flex-direction:column;overflow:auto}.identity{padding:19px 18px 16px;border-bottom:1px solid rgba(97,234,255,.13)}.atomic{font:10px var(--mono);letter-spacing:.15em;color:var(--muted)}.big-symbol{font-size:64px;line-height:1;font-weight:300;color:var(--cyan);text-shadow:0 0 22px rgba(97,234,255,.23);margin:7px 0 3px}.element-name{font-size:23px;letter-spacing:.06em;font-weight:300}.atomic-number{font:10px var(--mono);color:var(--muted);margin-top:7px}
+.data-grid{display:grid;grid-template-columns:1fr 1fr;padding:8px 14px;gap:0 12px}.datum{padding:12px 2px;border-bottom:1px solid rgba(97,234,255,.1)}.datum span{display:block;font:9px var(--mono);letter-spacing:.1em;color:var(--muted);margin-bottom:6px}.datum strong{font-size:16px;font-weight:400;color:#d8f3fa}.description{padding:12px 16px 18px}.description h3{font:9px var(--mono);letter-spacing:.15em;color:var(--cyan);font-weight:400;margin:0 0 9px}.description p{font-size:14px;line-height:1.5;font-weight:300;color:#a8c2cf;margin:0}
+.footer{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-top:1px solid rgba(97,234,255,.13);font:9px var(--mono);letter-spacing:.08em;color:#617f91}.footer strong{color:#9ec9d7;font-weight:400}.menu-toggle{display:none}
+#loading{position:fixed;inset:0;background:#050b14;z-index:20;display:grid;place-items:center;transition:opacity .5s,visibility .5s}#loading.done{opacity:0;visibility:hidden}.loader{text-align:center}.loader-ring{width:58px;height:58px;border:1px solid rgba(97,234,255,.18);border-top-color:var(--cyan);border-radius:50%;margin:0 auto 20px;animation:spin 1.2s linear infinite;box-shadow:0 0 20px rgba(97,234,255,.12)}@keyframes spin{to{transform:rotate(360deg)}}.loader-title{font-size:18px;letter-spacing:.25em;color:var(--cyan)}.loader-msg{font:9px var(--mono);letter-spacing:.12em;color:var(--muted);margin-top:8px}
+#error{display:none;position:absolute;inset:0;z-index:10;place-items:center;background:rgba(5,11,20,.94);padding:30px;text-align:center;font:12px var(--mono);color:#ffb6a8}#error.show{display:grid}
+.hidden{display:none!important}
+@media(max-width:1000px){.workspace{grid-template-columns:175px minmax(250px,1fr) 245px;padding:12px;gap:10px}.topbar{padding:0 18px}.big-symbol{font-size:54px}}
+@media(max-width:760px){#app{min-height:500px}.topbar{height:58px;padding:0 14px}.brand h1{font-size:19px}.brand small{font-size:8px}.top-status{gap:10px;font-size:9px}.clock{display:none}.workspace{display:flex;flex-direction:column;padding:9px;gap:9px;overflow:hidden}.stage{order:1;flex:1;min-height:270px}.info{order:2;flex:none;max-height:32%;display:grid;grid-template-columns: minmax(115px,.75fr) 1.25fr;overflow:auto}.info .panel-head{display:none}.identity{padding:10px 12px;border-bottom:0;border-right:1px solid rgba(97,234,255,.13)}.big-symbol{font-size:42px;margin:3px 0}.element-name{font-size:18px}.atomic-number{font-size:9px}.data-grid{padding:3px 10px;gap:0 8px}.datum{padding:7px 1px}.datum span{font-size:8px;margin-bottom:3px}.datum strong{font-size:13px}.description{display:none}.selector{position:absolute;z-index:8;top:9px;left:9px;bottom:9px;width:min(250px,82vw);box-shadow:12px 0 35px rgba(0,0,0,.4);transform:translateX(calc(-100% - 15px));transition:transform .25s}.selector.open{transform:translateX(0)}.menu-toggle{display:inline-block;border:1px solid var(--line);background:rgba(10,29,43,.7);color:var(--cyan);width:32px;height:32px;font-size:17px}.footer{height:26px;padding:0 12px;font-size:8px}.stage-label{top:12px;left:13px}.axis{top:12px;right:12px}.model-controls{bottom:12px}.model-caption{bottom:60px;left:13px}}
+@media(max-width:430px){.top-status .status-extra{display:none}.workspace{padding:7px}.stage{min-height:245px}.info{max-height:31%}.model-controls{gap:4px;padding:5px}.ctrl{height:29px;min-width:31px;padding:0 7px;font-size:9px}.reticle{width:72%}}
+@media(orientation:portrait) and (min-width:761px){.workspace{grid-template-columns:175px minmax(0,1fr);grid-template-rows:minmax(280px,1fr) auto}.stage{grid-column:2;grid-row:1}.selector{grid-column:1;grid-row:1 / span 2}.info{grid-column:2;grid-row:2;max-height:220px}.description p{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="loading"><div class="loader"><div class="loader-ring"></div><div class="loader-title">ELEMENTS</div><div class="loader-msg" id="loadingMessage">INITIALIZING SCIENTIFIC INTERFACE</div></div></div>
+<div id="app">
+<header class="topbar">
+  <div class="brand"><button class="menu-toggle" id="menuToggle" aria-label="Open element selector">☰</button><div class="brand-mark"></div><div><h1 id="siteTitle">ELEMENTS</h1><small id="siteSubtitle">INTERACTIVE ELEMENT ANALYSIS</small></div></div>
+  <div class="top-status" id="topStatus"><span class="online"><i class="dot"></i>SYSTEM ONLINE</span><span class="status-extra">RENDER CORE <span style="color:var(--cyan)">3D / ACTIVE</span></span><span class="clock" id="clock">--:--:--</span></div>
+</header>
+<main class="workspace">
+  <aside class="panel selector" id="selector"><div class="panel-head"><span>ELEMENT LIBRARY</span><em id="elementCount">07 / 118</em></div><div class="element-list" id="elementList"></div><div class="selector-foot">SELECT AN ELEMENT<br>TO BEGIN ANALYSIS</div></aside>
+  <section class="stage" aria-label="Interactive three dimensional element model">
+    <div class="reticle"></div><div class="crosshair"></div><div class="scanline"></div>
+    <div class="stage-label">LIVE SPECIMEN VIEW<strong id="stageElement">BI / 083</strong></div>
+    <div class="axis">X <span style="color:var(--cyan)">+</span> 000.0<br>Y <span style="color:var(--cyan)">+</span> 000.0<br>Z <span style="color:var(--cyan)">+</span> 000.0</div>
+    <div id="scene"></div>
+    <div class="model-caption">SPECIMEN SCALE <b id="zoomReadout">1.00×</b> &nbsp; / &nbsp; DRAG TO ROTATE</div>
+    <div class="model-controls">
+      <button class="ctrl" id="zoomOut" aria-label="Zoom out">−</button><button class="ctrl" id="zoomIn" aria-label="Zoom in">+</button>
+      <button class="ctrl" id="resetView" title="Reset camera">RESET</button><button class="ctrl on" id="autoRotate" title="Toggle automatic rotation">AUTO</button>
+    </div>
+  </section>
+  <aside class="panel info" id="infoPanel">
+    <div class="panel-head"><span>SPECIMEN IDENTIFICATION</span><em>LIVE DATA</em></div>
+    <div class="identity"><div class="atomic" id="atomicLabel">ATOMIC NUMBER 083</div><div class="big-symbol" id="symbol">Bi</div><div class="element-name" id="name">Bismuth</div><div class="atomic-number" id="atomicMassLabel">208.9804 u · SOLID</div></div>
+    <div class="data-grid">
+      <div class="datum"><span>ATOMIC MASS</span><strong id="mass">208.9804 u</strong></div>
+      <div class="datum"><span>CATEGORY</span><strong id="category">Post-transition</strong></div>
+      <div class="datum"><span>MELTING POINT</span><strong id="melting">271.4 °C</strong></div>
+      <div class="datum"><span>DENSITY</span><strong id="density">9.78 g/cm³</strong></div>
+    </div>
+    <div class="description"><h3>SCIENTIFIC NOTES</h3><p id="description">A brittle, crystalline post-transition metal known for its iridescent oxide surface and unusually low thermal conductivity among metals.</p></div>
+  </aside>
+</main>
+<footer class="footer"><span><strong id="footerName">ELEMENTS SCIENTIFIC SYSTEM</strong> · <span id="footerText">MATERIAL ANALYSIS INTERFACE</span></span><span id="rotationStatus">ROTATION: <strong>ACTIVE</strong></span></footer>
+</div>
+<div id="error" role="alert">3D RENDERING COULD NOT INITIALIZE.<br><br>Please check your internet connection and reload. The interface requires the Three.js CDN.</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="document.getElementById('error').classList.add('show');document.getElementById('loading').classList.add('done')"></script>
+<script>
+/* =====================================================================
+   CONFIG — CUSTOMIZE THE ELEMENTS INTERFACE HERE
+   You can change the values below without editing the rendering code.
+   ===================================================================== */
+const CONFIG = {
+  // Branding displayed in the top-left corner and browser tab.
+  websiteTitle: "ELEMENTS",
+  websiteSubtitle: "INTERACTIVE ELEMENT ANALYSIS",
+  interfaceName: "ELEMENTS SCIENTIFIC SYSTEM",
+
+  // Interface colours. Use any valid CSS colour value.
+  accentColor: "#61eaff",
+  secondaryColor: "#438bff",
+  backgroundColor: "#050b14",
+  fontFamily: '"DM Mono", monospace',
+
+  // Initial specimen and model behaviour.
+  defaultElement: "Bi",          // Must match an element symbol below.
+  defaultAutoRotation: true,
+  defaultModelZoom: 1.0,         // 1 = normal size; recommended range 0.65–1.6.
+  modelRotationSpeed: 0.22,      // Radians-per-second scale for auto rotation.
+  hudAnimationSpeed: 1,          // 1 = normal; lower values slow HUD animation.
+
+  // Panel and interface visibility.
+  showSidebar: true,
+  sidebarDefaultOpen: false,     // On compact screens, false means initially tucked away.
+  showInformationPanel: true,
+  showSystemStatus: true,
+  showTechnicalReadouts: true,
+
+  // Feature switches.
+  enableSoundEffects: false,     // Reserved for optional audio feedback; no audio is played by default.
+  enableAnimations: true,
+  enableAutomaticRotation: true,
+
+  // Loading and footer copy.
+  loadingMessage: "INITIALIZING SCIENTIFIC INTERFACE",
+  footerText: "MATERIAL ANALYSIS INTERFACE",
+
+  // Edit this array to add, remove, or customize element entries.
+  // appearance: baseColor, metalness, roughness, crystal (bismuth / metal / atom).
+  elements: [
+    {name:"Bismuth",symbol:"Bi",atomicNumber:83,atomicMass:"208.9804",category:"Post-transition metal",meltingPoint:"271.4 °C",density:"9.78 g/cm³",description:"A brittle, crystalline post-transition metal known for its iridescent oxide surface and unusually low thermal conductivity among metals.",appearance:{baseColor:"#c4a6d4",metalness:.88,roughness:.22,crystal:"bismuth"}},
+    {name:"Gold",symbol:"Au",atomicNumber:79,atomicMass:"196.96657",category:"Transition metal",meltingPoint:"1064.18 °C",density:"19.32 g/cm³",description:"A dense, soft, highly malleable precious metal. Its resistance to corrosion and excellent electrical conductivity make it valuable in electronics and materials science.",appearance:{baseColor:"#e6b94f",metalness:.94,roughness:.2,crystal:"metal"}},
+    {name:"Silver",symbol:"Ag",atomicNumber:47,atomicMass:"107.8682",category:"Transition metal",meltingPoint:"961.78 °C",density:"10.49 g/cm³",description:"A lustrous transition metal with the highest electrical and thermal conductivity of any element. It is used in electronics, mirrors and antimicrobial materials.",appearance:{baseColor:"#c8d4df",metalness:.96,roughness:.17,crystal:"metal"}},
+    {name:"Copper",symbol:"Cu",atomicNumber:29,atomicMass:"63.546",category:"Transition metal",meltingPoint:"1084.62 °C",density:"8.96 g/cm³",description:"A ductile reddish-orange metal and excellent conductor of heat and electricity. Copper is widely used in wiring, plumbing and alloys.",appearance:{baseColor:"#c87545",metalness:.92,roughness:.24,crystal:"metal"}},
+    {name:"Iron",symbol:"Fe",atomicNumber:26,atomicMass:"55.845",category:"Transition metal",meltingPoint:"1538 °C",density:"7.874 g/cm³",description:"A strong, abundant transition metal and the principal component of steel. Iron is essential to many biological processes and is central to Earth's core.",appearance:{baseColor:"#8796a5",metalness:.9,roughness:.32,crystal:"metal"}},
+    {name:"Carbon",symbol:"C",atomicNumber:6,atomicMass:"12.011",category:"Nonmetal",meltingPoint:"~3550 °C",density:"2.267 g/cm³",description:"A nonmetal that forms the structural basis of known life. Its allotropes include diamond, graphite and graphene, each with distinct properties.",appearance:{baseColor:"#6b8496",metalness:.48,roughness:.38,crystal:"carbon"}},
+    {name:"Oxygen",symbol:"O",atomicNumber:8,atomicMass:"15.999",category:"Reactive nonmetal",meltingPoint:"−218.79 °C",density:"0.001429 g/cm³",description:"A reactive nonmetal that makes up about one-fifth of Earth's atmosphere by volume. It is essential for aerobic respiration and supports combustion.",appearance:{baseColor:"#65b9ed",metalness:.22,roughness:.25,crystal:"atom"}}
+  ]
+};
+/* =========================== END CONFIG ============================== */
+
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+root.style.setProperty("--cyan", CONFIG.accentColor);
+root.style.setProperty("--blue", CONFIG.secondaryColor);
+root.style.setProperty("--bg", CONFIG.backgroundColor);
+root.style.setProperty("--mono", CONFIG.fontFamily);
+document.body.style.backgroundColor = CONFIG.backgroundColor;
+$("siteTitle").textContent = CONFIG.websiteTitle;
+$("siteSubtitle").textContent = CONFIG.websiteSubtitle;
+$("footerName").textContent = CONFIG.interfaceName;
+$("footerText").textContent = CONFIG.footerText;
+$("loadingMessage").textContent = CONFIG.loadingMessage;
+$("topStatus").classList.toggle("hidden", !CONFIG.showSystemStatus);
+document.querySelector(".axis").classList.toggle("hidden", !CONFIG.showTechnicalReadouts);
+$("infoPanel").classList.toggle("hidden", !CONFIG.showInformationPanel);
+$("selector").classList.toggle("hidden", !CONFIG.showSidebar);
+if (!CONFIG.enableAnimations) document.documentElement.style.setProperty("scroll-behavior","auto");
+const isCompact = () => window.matchMedia("(max-width:760px)").matches;
+let current = CONFIG.elements.find(e=>e.symbol===CONFIG.defaultElement) || CONFIG.elements[0];
+let autoRotate = CONFIG.defaultAutoRotation && CONFIG.enableAutomaticRotation;
+let zoom = Math.max(.55,Math.min(1.8,Number(CONFIG.defaultModelZoom)||1));
+let scene, camera, renderer, specimen, clock, raf=0, dragging=false, lastX=0,lastY=0, pinchStart=0, pinchZoom=1, targetRotX=-.18,targetRotY=.35;
+const initialZoom=zoom;
+
+function buildList(){
+  $("elementCount").textContent=String(CONFIG.elements.length).padStart(2,"0")+" / 118";
+  $("elementList").innerHTML="";
+  CONFIG.elements.forEach(el=>{
+    const b=document.createElement("button");b.className="element-btn";b.type="button";
+    b.innerHTML=`<span class="el-symbol"></span><span class="el-copy"><strong></strong><small></small></span>`;
+    b.querySelector(".el-symbol").textContent=el.symbol;
+    b.querySelector(".el-copy strong").textContent=el.name;
+    b.querySelector(".el-copy small").textContent="ATOMIC NO. "+String(el.atomicNumber).padStart(3,"0");
+    b.setAttribute("aria-label",`Select ${el.name}`);
+    b.addEventListener("click",()=>{selectElement(el);if(isCompact())$("selector").classList.remove("open")});
+    $("elementList").appendChild(b);
+  });
+  updateActive();
+}
+function updateActive(){[...$("elementList").children].forEach((b,i)=>b.classList.toggle("active",CONFIG.elements[i]===current))}
+function updateInfo(){
+  $("symbol").textContent=current.symbol;$("name").textContent=current.name;
+  $("atomicLabel").textContent="ATOMIC NUMBER "+String(current.atomicNumber).padStart(3,"0");
+  $("atomicMassLabel").textContent=current.atomicMass+" u · SOLID";
+  $("mass").textContent=current.atomicMass+" u";$("category").textContent=current.category;
+  $("melting").textContent=current.meltingPoint;$("density").textContent=current.density;
+  $("description").textContent=current.description;
+  $("stageElement").textContent=current.symbol.toUpperCase()+" / "+String(current.atomicNumber).padStart(3,"0");
+  updateActive();
+}
+function selectElement(el){
+  current=el;updateInfo();
+  if(renderer){const next=createSpecimen(el);if(specimen){scene.remove(specimen);disposeObject(specimen)}specimen=next;scene.add(specimen);specimen.scale.setScalar(zoom)}
+}
+function disposeObject(obj){obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
+function materialFor(appearance){
+  return new THREE.MeshStandardMaterial({color:appearance.baseColor||"#a8c4d0",metalness:appearance.metalness??.8,roughness:appearance.roughness??.25});
+}
+function createSpecimen(el){
+  const group=new THREE.Group(), a=el.appearance||{}, mat=materialFor(a);
+  if(a.crystal==="bismuth"){
+    // Nested square spirals form a stepped hopper-like bismuth crystal.
+    const levels=9, step=.115, base=.92;
+    for(let i=0;i<levels;i++){
+      const t=i/(levels-1), size=base*(1-t*.76), y=(i-(levels-1)/2)*step;
+      const box=new THREE.BoxGeometry(size,.12,size);
+      const hueMat=mat.clone();hueMat.color.setHSL(.72+t*.12,.24,.64-t*.08);
+      const mesh=new THREE.Mesh(box,hueMat);mesh.position.y=y;mesh.rotation.y=(i%2)*Math.PI/4;
+      group.add(mesh);
+      // Raised rim segments make the characteristic terraced, hollow-looking silhouette.
+      const rimMat=hueMat.clone();rimMat.color.offsetHSL(.025,.05,.04);
+      const rim=.035, h=.11, half=size/2;
+      const bars=[
+        [size,rim,0,half-rim/2,y],[size,rim,0,-half+rim/2,y],
+        [rim,rim,size/2,0,y],[rim,rim,-size/2,0,y]
+      ];
+      bars.forEach(([w,d,x,z,yy])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),rimMat);m.position.set(x,yy,z);group.add(m)});
+    }
+    // Inner stepped core catches the light through the open centre.
+    const core=new THREE.Mesh(new THREE.OctahedronGeometry(.38,1),mat.clone());core.scale.set(.82,1.25,.82);core.material.color.set("#b7a4d5");group.add(core);
+  }else if(a.crystal==="carbon"){
+    const geo=new THREE.IcosahedronGeometry(.85,1);
+    for(let i=0;i<18;i++){const m=new THREE.Mesh(geo,mat.clone());const phi=i*2.399;const r=.45+(i%3)*.13;m.position.set(Math.cos(phi)*r,Math.sin(i*1.7)*.48,Math.sin(phi)*r);m.scale.setScalar(.18+(i%4)*.035);group.add(m)}
+  }else if(a.crystal==="atom"){
+    const nucleus=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,2),mat);group.add(nucleus);
+    for(let i=0;i<3;i++){const orbit=new THREE.Mesh(new THREE.TorusGeometry(.78,.025,8,96),new THREE.MeshStandardMaterial({color:a.baseColor,metalness:.4,roughness:.25,emissive:a.baseColor,emissiveIntensity:.18}));orbit.rotation.set(i*.9,i*1.1,Math.PI/2+i*.7);group.add(orbit)}
+    for(let i=0;i<5;i++){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),new THREE.MeshStandardMaterial({color:"#d9f6ff",emissive:"#4ca9ff",emissiveIntensity:.7}));const angle=i*2.4;e.position.set(Math.cos(angle)*.78,Math.sin(angle*1.3)*.3,Math.sin(angle)*.78);group.add(e)}
+  }else{
+    const geo=new THREE.IcosahedronGeometry(.82,2);
+    const main=new THREE.Mesh(geo,mat);main.scale.set(1,.92,1);group.add(main);
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(.83,1)),new THREE.LineBasicMaterial({color:a.baseColor,transparent:true,opacity:.48}));group.add(edges);
+    // Small crystalline facets give the metal surface a sculptural silhouette.
+    for(let i=0;i<7;i++){const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.16+(i%3)*.035,0),mat);const p=i*2.399;shard.position.set(Math.cos(p)*.68,Math.sin(i*1.3)*.42,Math.sin(p)*.68);group.add(shard)}
+  }
+  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  return group;
+}
+function init3D(){
+  if(!window.THREE){$("error").classList.add("show");return false}
+  const host=$("scene");scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,0,5.1);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+  host.appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0x9bc9e8,1.25));
+  const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(3,4,5);scene.add(key);
+  const cyan=new THREE.PointLight(0x45dfff,28,9);cyan.position.set(-3,1,2);scene.add(cyan);
+  const blue=new THREE.PointLight(0x426dff,20,8);blue.position.set(2,-2,-2);scene.add(blue);
+  specimen=createSpecimen(current);specimen.scale.setScalar(zoom);scene.add(specimen);
+  clock=new THREE.Clock();resize();
+  const render=()=>{
+    raf=requestAnimationFrame(render);
+    const dt=Math.min(clock.getDelta(),.05);
+    if(autoRotate)targetRotY+=dt*CONFIG.modelRotationSpeed;
+    if(specimen){specimen.rotation.y+=(targetRotY-specimen.rotation.y)*Math.min(1,dt*5);specimen.rotation.x+=(targetRotX-specimen.rotation.x)*Math.min(1,dt*5)}
+    renderer.render(scene,camera);
+  };render();
+  return true;
+}
+function resize(){if(!renderer||!camera)return;const w=$("scene").clientWidth,h=$("scene").clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.position.z=5.1;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+function setZoom(value){zoom=Math.max(.55,Math.min(1.8,value));if(specimen)specimen.scale.setScalar(zoom);$("zoomReadout").textContent=zoom.toFixed(2)+"×"}
+function resetView(){targetRotX=-.18;targetRotY=.35;setZoom(initialZoom)}
+$("zoomIn").addEventListener("click",()=>setZoom(zoom*1.12));
+$("zoomOut").addEventListener("click",()=>setZoom(zoom/1.12));
+$("resetView").addEventListener("click",resetView);
+$("autoRotate").addEventListener("click",()=>{autoRotate=!autoRotate;$("autoRotate").classList.toggle("on",autoRotate);$("rotationStatus").innerHTML="ROTATION: <strong>"+(autoRotate?"ACTIVE":"PAUSED")+"</strong>"});
+$("menuToggle").addEventListener("click",()=> $("selector").classList.toggle("open"));
+$("scene").addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;$("scene").setPointerCapture(e.pointerId)});
+$("scene").addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;targetRotY+=dx*.008;targetRotX=Math.max(-1.3,Math.min(1.3,targetRotX+dy*.008));if(autoRotate){autoRotate=false;$("autoRotate").classList.remove("on");$("rotationStatus").innerHTML="ROTATION: <strong>PAUSED</strong>"}});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>$("scene").addEventListener(ev,()=>dragging=false));
+$("scene").addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?1.08:1/1.08))},{passive:false});
+$("scene").addEventListener("touchstart",e=>{if(e.touches.length===2){pinchStart=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);pinchZoom=zoom}},{passive:true});
+$("scene").addEventListener("touchmove",e=>{if(e.touches.length===2&&pinchStart){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);setZoom(pinchZoom*d/pinchStart)}},{passive:true});
+$("scene").addEventListener("touchend",()=>pinchStart=0);
+document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;if(e.key==="+"||e.key==="=")setZoom(zoom*1.1);if(e.key==="-")setZoom(zoom/1.1);if(e.key.toLowerCase()==="r")resetView();if(e.key==="Escape")$("selector").classList.remove("open")});
+window.addEventListener("resize",resize);
+if(window.matchMedia("(max-width:760px)").matches&&CONFIG.sidebarDefaultOpen)$("selector").classList.add("open");
+if(!CONFIG.showSidebar)$("menuToggle").classList.add("hidden");
+if(!CONFIG.enableAutomaticRotation){autoRotate=false;$("autoRotate").classList.remove("on")}
+if(!CONFIG.enableAnimations){document.querySelector(".scanline").style.display="none";$("autoRotate").classList.remove("on");autoRotate=false}
+buildList();updateInfo();$("zoomReadout").textContent=zoom.toFixed(2)+"×";
+const updateClock=()=>{$("clock").textContent=new Date().toLocaleTimeString([], {hour12:false})};updateClock();setInterval(updateClock,1000);
+if(!init3D())return;
+setTimeout(()=>$("loading").classList.add("done"),650);
+})();
+</script>
+</body>
+</html>
